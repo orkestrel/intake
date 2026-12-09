@@ -1,6 +1,6 @@
 # Intake
 
-> Synchronous fail-closed multi-contract, text format, and binary container admission gate.
+> Synchronous fail-closed front-door intake gate for closed JSON contracts, text formats, and binary payloads.
 
 [`Intake`](../src/core/intakes/Intake.ts) admits untrusted text or binary payloads through explicit
 versioned envelopes, per-call channel declarations, or unambiguous single-match discovery across
@@ -86,11 +86,11 @@ From [`validators.ts`](../src/core/validators.ts).
 
 From [`shapers.ts`](../src/core/shapers.ts).
 
-| Name                          | Kind  | Signature     | Summary                                                           |
-| ----------------------------- | ----- | ------------- | ----------------------------------------------------------------- |
-| `intakeContractEnvelopeShape` | const | `ObjectShape` | Builds the closed object shape matching `IntakeContractEnvelope`. |
-| `intakeFormatEnvelopeShape`   | const | `ObjectShape` | Builds the closed object shape matching `IntakeFormatEnvelope`.   |
-| `intakeEnvelopeShape`         | const | `UnionShape`  | Builds the closed union shape matching `IntakeEnvelope`.          |
+| Name                          | Kind  | Signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Summary                                                           |
+| ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `intakeContractEnvelopeShape` | const | `import("@orkestrel/contract").ObjectShape<{ intake: import("@orkestrel/contract").LiteralShape<readonly [1]>; contract: import("@orkestrel/contract").StringShape; value: import("@orkestrel/contract").UnionShape<readonly [import("@orkestrel/contract").RawShape, import("@orkestrel/contract").UndefinedShape]>; }, false>`                                                                                                                                                                                                                                                                                                                                                                                  | Builds the closed object shape matching `IntakeContractEnvelope`. |
+| `intakeFormatEnvelopeShape`   | const | `import("@orkestrel/contract").ObjectShape<{ intake: import("@orkestrel/contract").LiteralShape<readonly [1]>; format: import("@orkestrel/contract").StringShape; text: import("@orkestrel/contract").StringShape; codec: import("@orkestrel/contract").OptionalShape<import("@orkestrel/contract").StringShape>; }, false>`                                                                                                                                                                                                                                                                                                                                                                                      | Builds the closed object shape matching `IntakeFormatEnvelope`.   |
+| `intakeEnvelopeShape`         | const | `import("@orkestrel/contract").UnionShape<readonly [import("@orkestrel/contract").ObjectShape<{ intake: import("@orkestrel/contract").LiteralShape<readonly [1]>; contract: import("@orkestrel/contract").StringShape; value: import("@orkestrel/contract").UnionShape<readonly [import("@orkestrel/contract").RawShape, import("@orkestrel/contract").UndefinedShape]>; }, false>, import("@orkestrel/contract").ObjectShape<{ intake: import("@orkestrel/contract").LiteralShape<readonly [1]>; format: import("@orkestrel/contract").StringShape; text: import("@orkestrel/contract").StringShape; codec: import("@orkestrel/contract").OptionalShape<import("@orkestrel/contract").StringShape>; }, false>]>` | Builds the closed union shape matching `IntakeEnvelope`.          |
 
 ### Contracts
 
@@ -104,11 +104,11 @@ From [`contracts.ts`](../src/core/contracts.ts).
 
 From [`helpers.ts`](../src/core/helpers.ts).
 
-| Name                          | Kind     | Signature                                           | Summary                                                                                                              |
-| ----------------------------- | -------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `matchesClosedContractSchema` | function | `(contract: ContractInterface<unknown>) => boolean` | Checks whether a contract rejects `{}` with closed root objects and closed nested or dictionary-leaf object schemas. |
-| `isLikelyJSONText`            | function | `(text: string) => boolean`                         | Checks in constant amortized work whether text looks like a JSON object after trimming whitespace.                   |
-| `refuseIntakeOption`          | function | `(fault: OptionFault, door?: string) => never`      | Converts an option-resolution fault into an `ARGUMENT`-coded `IntakeError`.                                          |
+| Name                          | Kind     | Signature                                           | Summary                                                                                            |
+| ----------------------------- | -------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `matchesClosedContractSchema` | function | `(contract: ContractInterface<unknown>) => boolean` | Checks whether a contract is a closed object or a union of closed objects that rejects `{}`.       |
+| `isLikelyJSONText`            | function | `(text: string) => boolean`                         | Checks in constant amortized work whether text looks like a JSON object after trimming whitespace. |
+| `refuseIntakeOption`          | function | `(fault: OptionFault, door?: string) => never`      | Converts an option-resolution fault into an `ARGUMENT`-coded `IntakeError`.                        |
 
 ### Classes
 
@@ -137,6 +137,8 @@ From [`factories.ts`](../src/core/factories.ts).
 
 ## Examples
 
+Register a closed contract and admit a matching JSON string through unambiguous discovery:
+
 ```ts
 import { createContract, objectShape, stringShape } from '@orkestrel/contract'
 import { createIntake } from '@orkestrel/intake'
@@ -147,6 +149,21 @@ const intake = createIntake({
 
 intake.admit('{"text":"hello"}')
 // { outcome: 'enriched', via: 'contract', name: 'greeting', value: { text: 'hello' } }
+```
+
+Tear down a gate with the `destroy` method and narrow the resulting lifecycle failure with the `isIntakeError` guard:
+
+```ts
+import { createIntake, isIntakeError } from '@orkestrel/intake'
+
+const intake = createIntake()
+intake.destroy()
+
+try {
+	intake.admit('hello')
+} catch (error) {
+	if (isIntakeError(error)) error.code // 'DESTROYED'
+}
 ```
 
 ## Tests

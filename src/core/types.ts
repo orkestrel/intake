@@ -153,6 +153,15 @@ export interface IntakeInterface {
 	readonly contracts: readonly string[]
 	readonly formats: readonly string[]
 	readonly binaries: readonly string[]
+	/**
+	 * Admits raw text or binary bytes synchronously against explicit declarations or unambiguous discovery.
+	 *
+	 * @param input - Raw string input or `Uint8Array` byte buffer
+	 * @param options - Optional explicit channel declaration (`contract`, `format`, or `binary`)
+	 * @returns A `settled`, `enriched`, or `passthrough` outcome
+	 * @throws {IntakeError} Thrown with code `'DESTROYED'` when called after `destroy()`
+	 */
 	admit(input: string | Uint8Array, options?: IntakeAdmitOptions): IntakeResult
+	/** Clears registered channels and marks this gate destroyed; subsequent calls are idempotent. */
 	destroy(): void
 }
