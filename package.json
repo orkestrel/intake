@@ -1,6 +1,6 @@
 {
 	"name": "@orkestrel/intake",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"description": "Synchronous fail-closed front-door intake gate for closed JSON contracts, text formats, and binary payloads.",
 	"keywords": [
 		"contract",
