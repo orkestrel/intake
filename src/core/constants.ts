@@ -20,3 +20,95 @@ export const INTAKE_ERROR_CODES = Object.freeze([
 
 /** Holds the internal identity symbol stamping genuine `IntakeError` instances. */
 export const INTAKE_ERROR_BRAND = Symbol.for('@orkestrel/intake.IntakeError')
+
+/** Counts the distinct raw UTF-8 byte values compressed into active matcher classes. */
+export const PATTERN_BYTE_ALPHABET = 256
+
+/** Sets the initial `Uint8Array` delimiter-stack capacity used by `repairJSONEnvelope`. */
+export const JSON_REPAIR_STACK_CAPACITY = 64
+
+/** Matches Unicode letters, digits, and underscore for non-ASCII word-boundary checks. */
+export const PATTERN_WORD_PATTERN = /[\p{L}\p{N}_]/u
+
+/** Identifies the frozen hash and sketch layout version for the stateless text kernel. */
+export const TEXT_SKETCH_KERNEL_VERSION = 1
+
+/** Holds the default width in signed int8 slots for character-hash search sketches. */
+export const TEXT_SEARCH_DIMENSION = 256
+
+/** Holds the default BM25F field weights applied to standard search zones. */
+export const TEXT_SEARCH_ZONE_WEIGHTS: Readonly<Record<string, number>> = Object.freeze({
+	subject: 3.0,
+	field: 2.0,
+	value: 1.0,
+})
+
+/** Lists common stopwords excluded from lexical query coverage calculations. */
+export const TEXT_SEARCH_STOPWORDS: readonly string[] = Object.freeze([
+	'a',
+	'an',
+	'and',
+	'are',
+	'as',
+	'at',
+	'be',
+	'by',
+	'for',
+	'from',
+	'has',
+	'have',
+	'how',
+	'in',
+	'is',
+	'it',
+	'of',
+	'on',
+	'or',
+	'that',
+	'the',
+	'this',
+	'to',
+	'was',
+	'were',
+	'what',
+	'when',
+	'where',
+	'which',
+	'who',
+	'why',
+	'with',
+])
+
+/** Maps uppercase magnitude suffix letters to base-10 exponent shifts in `parseFormattedNumber`. */
+export const FORMATTED_NUMBER_SCALES: Readonly<Record<string, number>> = Object.freeze({
+	K: 3,
+	M: 6,
+	B: 9,
+	T: 12,
+})
+
+/** Lists single-character currency symbols accepted by `parseFormattedNumber`. */
+export const FORMATTED_NUMBER_CURRENCY_SYMBOLS: readonly string[] = Object.freeze([
+	'$',
+	'€',
+	'£',
+	'¥',
+])
+
+/** Sets the default maximum Damerau-Levenshtein distance indexed by `FuzzyLexicon`. */
+export const FUZZY_LEXICON_DISTANCE = 2
+
+/** Sets the default maximum prefix length indexed for SymSpell deletions in `FuzzyLexicon`. */
+export const FUZZY_LEXICON_PREFIX = 7
+
+/** Sets the default maximum ranked match count returned by `FuzzyLexicon.match`. */
+export const FUZZY_LEXICON_LIMIT = 5
+
+/** Identifies the little-endian `OSV1` magic header (`'O','S','V','1'`). */
+export const STATIC_VECTORIZER_MAGIC = 0x3156534f
+
+/** Identifies the supported `OSV1` static vectorizer binary layout version. */
+export const STATIC_VECTORIZER_VERSION = 1
+
+/** Counts the fixed header bytes at the start of an `OSV1` static vectorizer buffer. */
+export const STATIC_VECTORIZER_HEADER_BYTES = 24
