@@ -36,6 +36,53 @@ describe('FuzzyLexicon', () => {
 		expect(matchesDigitSequence('−45.00', '45.00')).toBe(false)
 		expect(matchesDigitSequence('-.5', '.5')).toBe(false)
 		expect(createFuzzyLexicon(['45.00 USD', 'valve-1']).match('-45.00 USD')).toStrictEqual([])
+
+		const negatives: ReadonlyArray<readonly [string, string]> = [
+			['150', '151'],
+			['4.2%', '4.8%'],
+			['FY2023', 'FY2024'],
+			['339.50', '339.51'],
+			['10', '100'],
+			['+45', '-45'],
+			['4.50', '45.0'],
+			['$12.00', '-$12.00'],
+			['−100', '100'],
+			['0.5', '0.05'],
+			['Q1', 'Q2'],
+			['v1', 'v2'],
+			['1,200', '1,201'],
+			['1999', '2000'],
+			['5%', '50%'],
+			['-.25', '.25'],
+			['100.0', '100.1'],
+			['3.14', '3.15'],
+			['2025', '2026'],
+			['−€9.99', '€9.99'],
+		]
+		for (const [left, right] of negatives) {
+			expect(matchesDigitSequence(left, right)).toBe(false)
+		}
+
+		// Capped d=2 OCR edit-class hits (excluding ambiguous rn->m token swap).
+		const ocrLexicon = createFuzzyLexicon(
+			['temperature', 'calibration', 'voltage', 'pressure', 'received'],
+			{ distance: 2 },
+		)
+		const ocrCases: ReadonlyArray<readonly [string, string, number]> = [
+			['temprature', 'temperature', 1],
+			['tempuratre', 'temperature', 2],
+			['calibraton', 'calibration', 1],
+			['calbration', 'calibration', 1],
+			['voltag', 'voltage', 1],
+			['pressre', 'pressure', 1],
+			['receivd', 'received', 1],
+			['recievd', 'received', 2],
+		]
+		for (const [query, expected, maxDistance] of ocrCases) {
+			const hit = ocrLexicon.match(query)[0]
+			expect(hit?.entry).toBe(expected)
+			expect(hit?.distance ?? 99).toBeLessThanOrEqual(maxDistance)
+		}
 	})
 
 	it('rejects invalid entries and hostile options with IntakeError ARGUMENT', () => {
