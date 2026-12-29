@@ -26,8 +26,16 @@ describe('FuzzyLexicon', () => {
 	it('exposes deletion and digit-signature helpers', () => {
 		expect(buildLexiconDeletes('cat', 1, 7)).toStrictEqual(['cat', 'at', 'ct', 'ca'])
 		expect(extractDigitSignature('valve-12 port-3')).toBe('12|3')
+		expect(extractDigitSignature('2024-01-15')).toBe('2024|01|15')
+		expect(extractDigitSignature('10-20')).toBe('10|20')
+		expect(extractDigitSignature('-45.00 USD')).toBe('-45|00|')
 		expect(matchesDigitSequence('valve-1', 'valv-1')).toBe(true)
 		expect(matchesDigitSequence('valve-1', 'valve-2')).toBe(false)
+		expect(matchesDigitSequence('-45.00 USD', '45.00 USD')).toBe(false)
+		expect(matchesDigitSequence('-$45.00', '$45.00')).toBe(false)
+		expect(matchesDigitSequence('−45.00', '45.00')).toBe(false)
+		expect(matchesDigitSequence('-.5', '.5')).toBe(false)
+		expect(createFuzzyLexicon(['45.00 USD', 'valve-1']).match('-45.00 USD')).toStrictEqual([])
 	})
 
 	it('rejects invalid entries and hostile options with IntakeError ARGUMENT', () => {

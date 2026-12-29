@@ -232,6 +232,12 @@ export function isJSONEnvelopeRepairOptions(value: unknown): value is JSONEnvelo
 /**
  * Extracts canonical pipe-delimited digit-run signatures for digit-mismatch vetoes.
  *
+ * @remarks
+ * Preserves a leading ASCII `'-'` when an ASCII hyphen-minus or Unicode minus (`\u2212`)
+ * immediately precedes a digit run (or a single `.`, `$`, `€`, `£`, or `¥` before it)
+ * at start-of-string or after a non-ASCII-word character (`[^A-Za-z0-9_]`), so hyphenated
+ * identifiers, dates, and ranges keep unsigned runs.
+ *
  * @param text - Input text to inspect
  * @returns Concatenated digit runs separated by `'|'`
  *
@@ -245,6 +251,30 @@ export function extractDigitSignature(text: string): string {
 	while (state.index < text.length) {
 		const code = text.charCodeAt(state.index)
 		if (code >= 48 && code <= 57) {
+			if (!state.insideDigits) {
+				const prev = state.index > 0 ? text.charCodeAt(state.index - 1) : -1
+				const prev2 = state.index > 1 ? text.charCodeAt(state.index - 2) : -1
+				const minusIndex =
+					prev === 45 || prev === 0x2212
+						? state.index - 1
+						: (prev === 46 ||
+									prev === 36 ||
+									prev === 0x20ac ||
+									prev === 0x00a3 ||
+									prev === 0x00a5) &&
+							  (prev2 === 45 || prev2 === 0x2212)
+							? state.index - 2
+							: -1
+				if (minusIndex >= 0) {
+					const before = minusIndex > 0 ? text.charCodeAt(minusIndex - 1) : -1
+					const isWord =
+						(before >= 48 && before <= 57) ||
+						(before >= 65 && before <= 90) ||
+						(before >= 97 && before <= 122) ||
+						before === 95
+					if (!isWord) state.out += '-'
+				}
+			}
 			state.out += text.charAt(state.index)
 			state.insideDigits = true
 		} else if (state.insideDigits) {
