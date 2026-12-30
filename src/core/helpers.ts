@@ -31,6 +31,9 @@ import {
 	FORMATTED_NUMBER_SCALES,
 	JSON_REPAIR_STACK_CAPACITY,
 	PATTERN_WORD_PATTERN,
+	SECURITY_FOLD_CONFUSABLES,
+	SECURITY_FOLD_DELIMITER_PATTERN,
+	SECURITY_FOLD_IGNORABLE_PATTERN,
 	STATIC_VECTORIZER_HEADER_BYTES,
 	STATIC_VECTORIZER_MAGIC,
 	STATIC_VECTORIZER_VERSION,
@@ -569,6 +572,51 @@ export function repairJSONEnvelope(
 export function normalizeText(text: string): string {
 	if (!holds(() => typeof text === 'string')) return ''
 	return text.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase()
+}
+
+/**
+ * Produces deduplicated lossy lowercase search variants for security scanning while leaving
+ * `normalizeText` unchanged for ordinary text.
+ *
+ * @remarks
+ * Decomposes input with NFKD, strips combining marks (`\p{M}`), folds curated Cyrillic and Greek
+ * confusables, replaces `[.,\-/]` (excluding underscore `_`) with spaces, and emits up to two
+ * deduplicated `normalizeText` variants: one removing control, format, and default-ignorable code
+ * points (`strip`) to catch mid-word splits, and one replacing them with spaces (`space`) to catch
+ * between-word splits.
+ *
+ * @param text - Raw input text
+ * @returns Frozen deduplicated search variants, or `[]` for empty, all-ignorable, or non-string input
+ * @example
+ * ```ts
+ * foldSecurityText('ig\u200bnore pre\u200bvious') // ['ignore previous', 'ig nore pre vious']
+ * ```
+ */
+export function foldSecurityText(text: string): readonly string[] {
+	if (!holds(() => typeof text === 'string')) return Object.freeze([])
+	const strippedMarks = text
+		.normalize('NFKD')
+		.replace(/\p{M}+/gu, '')
+		.toLowerCase()
+	const mapped = Array.from(strippedMarks, (char) =>
+		Object.hasOwn(SECURITY_FOLD_CONFUSABLES, char)
+			? (SECURITY_FOLD_CONFUSABLES[char] ?? char)
+			: char,
+	).join('')
+	const stripped = normalizeText(
+		mapped
+			.replace(SECURITY_FOLD_IGNORABLE_PATTERN, '')
+			.replace(SECURITY_FOLD_DELIMITER_PATTERN, ' '),
+	)
+	const spaced = normalizeText(
+		mapped
+			.replace(SECURITY_FOLD_IGNORABLE_PATTERN, ' ')
+			.replace(SECURITY_FOLD_DELIMITER_PATTERN, ' '),
+	)
+	const variants: string[] = []
+	if (stripped.length > 0) variants.push(stripped)
+	if (spaced.length > 0 && spaced !== stripped) variants.push(spaced)
+	return Object.freeze(variants)
 }
 
 /**

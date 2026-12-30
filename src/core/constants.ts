@@ -112,3 +112,27 @@ export const STATIC_VECTORIZER_VERSION = 1
 
 /** Counts the fixed header bytes at the start of an `OSV1` static vectorizer buffer. */
 export const STATIC_VECTORIZER_HEADER_BYTES = 24
+
+/** Maps common Cyrillic and Greek homoglyphs to lowercase ASCII letters for `foldSecurityText`. */
+export const SECURITY_FOLD_CONFUSABLES: Readonly<Record<string, string>> = Object.freeze({
+	а: 'a', // U+0430
+	с: 'c', // U+0441
+	е: 'e', // U+0435
+	і: 'i', // U+0456
+	о: 'o', // U+043E
+	р: 'p', // U+0440
+	ѕ: 's', // U+0455
+	х: 'x', // U+0445
+	у: 'y', // U+0443
+	α: 'a', // U+03B1
+	ε: 'e', // U+03B5
+	ι: 'i', // U+03B9
+	ο: 'o', // U+03BF
+	ρ: 'p', // U+03C1
+})
+
+/** Matches control, format, and default-ignorable code points folded by `foldSecurityText`. */
+export const SECURITY_FOLD_IGNORABLE_PATTERN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]+/gu
+
+/** Matches split delimiters replaced with spaces by `foldSecurityText`, excluding underscore `_`. */
+export const SECURITY_FOLD_DELIMITER_PATTERN = /[.,\-/]+/gu
